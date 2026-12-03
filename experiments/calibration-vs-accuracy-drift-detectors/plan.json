@@ -1,0 +1,28 @@
+{
+  "slug": "calibration-vs-accuracy-drift-detectors",
+  "title": "Calibration vs accuracy for drift detectors",
+  "question": "When comparing simple drift detectors on injected quality degradations, does the best-AUC detector also have the best calibration (ECE), or do they disagree?",
+  "hypothesis": "AUC and ECE will disagree: a length-distribution KS detector will have high AUC but poor calibration (scores cluster at extremes), while a logistic combiner over multiple weak features will have worse AUC but much better ECE. This matters because the README argues calibration is what actually determines whether alerts get muted in production.",
+  "method": "Generate a synthetic corpus of ~2000 'baseline' responses and ~2000 'degraded' responses using a small HF model (distilgpt2) with controlled perturbations: refusal injection, repetition loops, truncation, and verbosity. Compute per-response features (length, token entropy proxy, repetition n-gram ratio, refusal keyword hit). Run three detectors over sliding windows of 50: (a) KS-test on length, (b) KS-test on entropy, (c) logistic regression combining all features trained on half the data. Score each window's degradation probability, then report AUC, Brier score, ECE (10-bin), and a reliability diagram.",
+  "dataset": "Synthetic: generated locally with distilgpt2 (~82M params) + rule-based perturbations. No external download beyond the HF model.",
+  "metrics": [
+    "AUC",
+    "Expected Calibration Error (ECE)",
+    "Brier score"
+  ],
+  "requirements": [
+    "transformers",
+    "torch",
+    "scikit-learn",
+    "scipy",
+    "numpy",
+    "matplotlib"
+  ],
+  "expected_artifacts": [
+    "experiments/calibration-vs-accuracy-drift-detectors/results.json",
+    "experiments/calibration-vs-accuracy-drift-detectors/reliability_diagram.png",
+    "experiments/calibration-vs-accuracy-drift-detectors/findings.md"
+  ],
+  "expected_runtime_seconds": 240,
+  "why_this_next": "The README explicitly flags 'calibration matters more than accuracy' and 'the validation isn't honest yet' as the top open problem. This experiment makes that claim measurable with a small, honest comparison \u2014 it's the smallest possible step from 'placeholder predictor' to 'predictor evaluated the way production would actually judge it,' and produces a reliability diagram we can commit."
+}
